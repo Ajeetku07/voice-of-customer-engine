@@ -2,7 +2,7 @@
 
 A self-serve tool that turns raw product feedback (app reviews, support tickets, survey comments) into a ranked product backlog, shaped by who you are and what you are trying to achieve.
 
-**Live demo:** https://ajeetku07.github.io/voice-of-customer-engine/ (turn on GitHub Pages first, see below)
+**Live demo:** https://ajeetku07.github.io/voice-of-customer-engine./ (turn on GitHub Pages first, see below)
 
 ## The problem
 
