@@ -1,0 +1,72 @@
+review,rating,date,platform
+"Got charged twice for one order and support just sent a template reply. Still waiting on my refund.",1,2026-12-01,iOS
+"Payment failed but money was deducted from my account. Refund took 9 days.",1,2026-11-29,Android
+"UPI payment keeps failing at the last step, tried 4 times. Had to order on a competitor app.",2,2026-11-27,Android
+"Charged double again. This is the third time this month. Uninstalling.",1,2026-11-24,iOS
+"Card gets declined randomly even though it works everywhere else.",2,2026-11-22,Android
+"Money deducted, order not placed. No refund yet, no one is responding.",1,2026-11-20,Android
+"Payment page is slow and I'm scared to press pay twice.",3,2026-11-15,iOS
+"Wallet balance showed the wrong amount after a cancelled order. Refund missing.",2,2026-11-13,Android
+"Transaction stuck for hours and then the amount was charged anyway.",1,2026-11-09,Android
+"Would be great if saved cards didn't ask for the CVV every single time.",3,2026-11-02,iOS
+"App crashes every time I open the cart after the latest update. Unusable.",1,2026-11-30,Android
+"Freezes on the tracking screen and I have to force close it. Lost my order status.",1,2026-11-25,Android
+"Keeps crashing on Android 14 right after login.",2,2026-11-19,Android
+"Lots of glitches since the update, buttons don't respond.",2,2026-11-11,Android
+"Black screen after the splash. Reinstalled twice, same bug.",1,2026-11-06,Android
+"Occasional freeze when applying coupons, otherwise fine.",3,2026-10-29,iOS
+"Order history screen throws an error and won't load.",2,2026-10-20,Android
+"Crashed in the middle of paying. Worst timing ever.",1,2026-10-12,Android
+"Super slow to load restaurant menus on 4G, takes forever.",2,2026-11-28,iOS
+"Laggy scrolling in the home feed, battery drain is noticeable.",3,2026-11-17,Android
+"Map takes ages to load so I can't see where my delivery is.",2,2026-11-04,Android
+"Search is sluggish, long delay after every letter.",3,2026-10-23,iOS
+"App is heavy and slows down my phone.",2,2026-10-06,Android
+"Loading spinners everywhere, wish it were faster.",3,2026-09-22,Android
+"OTP never arrives, locked out of my account for two days.",1,2026-11-26,iOS
+"Logged out every time I update the app, and then verification fails.",2,2026-11-18,Android
+"Can't reset my password, the link says expired immediately.",2,2026-11-08,Android
+"Account locked after too many OTP tries. Support didn't help.",1,2026-10-31,iOS
+"Sign in with Google works only half the time.",3,2026-10-17,Android
+"Have to log in again every few days, annoying.",2,2026-10-01,Android
+"Delivery fees and platform charges make everything so expensive now.",2,2026-11-23,iOS
+"Hidden fees show up only at checkout. Felt misleading.",2,2026-11-14,Android
+"Subscription is overpriced for what it gives. Prices went up again.",3,2026-10-27,Android
+"Surge pricing during rain is ridiculous.",2,2026-10-15,iOS
+"The packaging charge is new and pointless.",3,2026-09-28,Android
+"Too costly compared with ordering directly from the restaurant.",1,2026-09-14,Android
+"Hard to find past orders, buried under three menus.",2,2026-11-21,iOS
+"The new home screen is cluttered and I can't find the search bar.",3,2026-11-05,Android
+"Filters are confusing and reset every time I go back.",2,2026-10-25,Android
+"Reorder should be one tap, instead the navigation takes forever.",3,2026-10-09,iOS
+"Checkout layout is unintuitive, I keep tapping the wrong button.",2,2026-09-26,Android
+"The redesign made everything harder to find.",3,2026-09-17,Android
+"Love the app but please add dark mode, my eyes hurt at night.",4,2026-11-16,iOS
+"Would love to schedule an order for later. Missing feature for office lunches.",3,2026-11-07,Android
+"Wish I could split the bill with friends inside the app.",4,2026-10-28,Android
+"Need an option to save multiple addresses with labels.",3,2026-10-19,iOS
+"Please add live order tracking with the rider's phone number visible.",4,2026-10-04,Android
+"Would be nice to filter vegetarian only. Lacks dietary filters.",3,2026-09-20,Android
+"Customer service is a bot loop. No way to reach a human agent.",1,2026-11-27,iOS
+"Raised a complaint and got no response for five days.",2,2026-11-12,Android
+"Chat support closes the ticket without solving anything.",1,2026-11-03,Android
+"Support replied with the same template three times.",2,2026-10-14,iOS
+"Helpline wait time is huge.",3,2026-09-25,Android
+"Too many promo notifications, I get five a day.",2,2026-10-24,Android
+"Spam notifications at midnight. Let me control reminders.",3,2026-10-11,iOS
+"Stop sending marketing emails after I unsubscribed.",2,2026-10-03,Android
+"Pop-up ads when I open the app are annoying.",3,2026-09-12,Android
+"First time setup was confusing, took a while to understand how to add an address.",3,2026-11-10,iOS
+"The intro tutorial skips straight to location permission with no explanation.",3,2026-10-08,Android
+"Signup was fine but getting started tips would help.",4,2026-09-24,Android
+"Why does it need my contacts and constant location access? Privacy concerns.",2,2026-11-01,iOS
+"Wish there was a clear way to delete my personal data.",3,2026-09-30,Android
+"Fast delivery and a great app, love the offers. Very smooth ordering.",5,2026-11-30,Android
+"Best food delivery app, easy to use and the tracking is excellent.",5,2026-11-26,iOS
+"Smooth, simple, great restaurant selection.",5,2026-11-21,Android
+"Easy ordering and helpful rider updates. Works great for me.",4,2026-11-12,Android
+"Love the reorder feature and perfect delivery times.",5,2026-10-30,iOS
+"Awesome discounts and quick delivery.",5,2026-10-16,Android
+"Clean and easy interface, never had issues.",4,2026-10-05,Android
+"Great experience every time, excellent service.",5,2026-09-23,iOS
+"Really helpful app for busy weekdays.",5,2026-09-09,Android

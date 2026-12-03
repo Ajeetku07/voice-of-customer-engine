@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root{color-scheme:light}body{margin:0}</style>
+</head>
+<body>
+<title>Voice of Customer Engine</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: fixed setup rail on the left, ranked backlog and the selected theme's workbench on the right; stacks on phones. */
+:root{
+  --bg:#F1F4F2; --surface:#FFFFFF; --fg:#14201C; --muted:#586861; --line:#D6DEDA;
+  --accent:#0E6B5B; --accent-fg:#FFFFFF; --accent-soft:#DCEEE8;
+  --warn:#9A5200; --bad:#B3261E; --good:#1B7A3E;
+  --font-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1412; --surface:#16201D; --fg:#E5EEEA; --muted:#93A49C; --line:#27352F;
+    --accent:#4FC3A5; --accent-fg:#06201A; --accent-soft:#193029;
+    --warn:#E8A055; --bad:#F28B82; --good:#6CCB8C; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1412; --surface:#16201D; --fg:#E5EEEA; --muted:#93A49C; --line:#27352F;
+  --accent:#4FC3A5; --accent-fg:#06201A; --accent-soft:#193029;
+  --warn:#E8A055; --bad:#F28B82; --good:#6CCB8C; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding-block:0 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono,.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto}
+header.top{display:flex;align-items:center;gap:14px;padding:18px 0 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mark{width:34px;height:34px;flex:none}
+.top h1{font-size:1.25rem;letter-spacing:-.01em}
+.top p{margin:0;color:var(--muted);font-size:.9rem}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;padding-top:22px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.rail{display:flex;flex-direction:column;gap:18px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.panel h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px;font-weight:600}
+details.panel>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary::after{content:"+";font-family:var(--font-mono);color:var(--muted)}
+details[open].panel>summary::after{content:"\2212"}
+details.panel>summary h2{margin:0}
+details[open].panel>summary{margin-bottom:12px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.field label,.field .lbl{font-size:.82rem;color:var(--muted)}
+select,input[type=text],textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+textarea{resize:vertical;min-height:110px;font-family:var(--font-mono);font-size:.78rem;line-height:1.45}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:12px}
+.seg button{flex:1;background:transparent;border:0;padding:8px 6px;cursor:pointer;color:var(--muted);font-weight:500}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-selected=true]{background:var(--accent);color:var(--accent-fg)}
+.btn{background:var(--accent);color:var(--accent-fg);border:0;border-radius:6px;padding:8px 14px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn.small{padding:5px 10px;font-size:.82rem}
+.btn:hover{filter:brightness(1.07)}
+.hint{font-size:.8rem;color:var(--muted);margin:6px 0 0}
+.status{font-size:.82rem;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:.88rem;margin-bottom:12px}
+.check input{margin-top:3px;accent-color:var(--accent)}
+.sliders .field{margin-bottom:8px}
+.sliders .lbl{display:flex;justify-content:space-between}
+main{display:flex;flex-direction:column;gap:22px;min-width:0}
+.summary{display:flex;flex-wrap:wrap;gap:6px 28px;padding:2px 2px 0}
+.summary div{display:flex;flex-direction:column}
+.summary b{font-family:var(--font-mono);font-size:1.35rem;font-weight:600;letter-spacing:-.02em}
+.summary span{font-size:.78rem;color:var(--muted)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.sec-h h2{font-size:1.05rem}
+.sec-h p{margin:0;color:var(--muted);font-size:.82rem}
+.rows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+.row{display:grid;grid-template-columns:2.2rem minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);position:relative}
+.row:last-child{border-bottom:0}
+.row.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.rank{font-family:var(--font-mono);color:var(--muted);font-size:.9rem}
+.name{background:none;border:0;text-align:left;cursor:pointer;padding:2px 0;display:flex;flex-direction:column;gap:3px;min-width:0}
+.name b{font-weight:600;font-size:.98rem}
+.name:hover b{text-decoration:underline}
+.tags{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.76rem;color:var(--muted)}
+.pill{font-style:normal;font-weight:600;font-size:.7rem;letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:99px;border:1px solid var(--line)}
+.pill.must{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.pill.should{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.pill.could{color:var(--fg)}
+.pill.later{color:var(--muted)}
+.meta{display:flex;align-items:center;gap:16px}
+.m{display:flex;flex-direction:column;align-items:flex-end;font-family:var(--font-mono);font-size:.85rem;min-width:3.2rem}
+.m i,.eff span{font-style:normal;font-family:var(--font-body);font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.score{display:flex;align-items:center;gap:8px;min-width:9rem}
+.bar{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--accent)}
+.score b{font-family:var(--font-mono);width:2.2rem;text-align:right;font-weight:600}
+.trend{font-family:var(--font-mono);font-size:.82rem;min-width:4.2rem;text-align:right}
+.trend.up{color:var(--bad)} .trend.down{color:var(--good)} .trend.flat{color:var(--muted)}
+.eff{display:flex;flex-direction:column;gap:1px}
+.eff select{padding:3px 6px;font-size:.82rem;width:auto}
+@media (max-width:760px){
+  .meta{grid-column:2 / -1;flex-wrap:wrap;gap:8px 14px}
+  .row{grid-template-columns:2rem minmax(0,1fr)}
+  .score{min-width:8rem;flex:1}
+}
+.bench{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-width:0}
+.bench-h{padding:16px 18px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.bench-h h2{font-size:1.15rem}
+.bench-h p{margin:4px 0 0;color:var(--muted);font-size:.85rem}
+.votes{display:flex;gap:6px;align-items:center;font-size:.8rem;color:var(--muted)}
+.votes button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.tabs{display:flex;gap:2px;padding:12px 18px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;cursor:pointer;color:var(--muted);font-weight:500;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+.tabbody{padding:18px;min-width:0}
+.why p{margin:0 0 10px;max-width:68ch}
+.why .compare{padding:10px 12px;background:var(--bg);border-radius:6px;border-left:3px solid var(--accent)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0 4px}
+.facts div{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.facts b{display:block;font-family:var(--font-mono);font-size:1.05rem}
+.facts span{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.quote{margin:0 0 12px;padding:2px 0 2px 14px;border-left:2px solid var(--line);max-width:68ch}
+.quote small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.prd{white-space:pre-wrap;font-size:.9rem;line-height:1.55;max-width:74ch;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 12px;font-size:.85rem;display:inline-flex;gap:8px;align-items:baseline}
+.chip b{font-family:var(--font-mono);font-weight:600;font-size:.8rem;color:var(--muted)}
+button.chip{cursor:pointer}
+button.chip:hover{border-color:var(--accent)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+td.n{font-family:var(--font-mono);text-align:right}
+th.n{text-align:right}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.note{font-size:.8rem;color:var(--muted);max-width:75ch}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:.85rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="2" width="30" height="30" rx="7" fill="var(--accent)"/><rect x="8" y="19" width="4" height="7" rx="1" fill="var(--accent-fg)"/><rect x="15" y="13" width="4" height="13" rx="1" fill="var(--accent-fg)"/><rect x="22" y="8" width="4" height="18" rx="1" fill="var(--accent-fg)"/></svg>
+    <div>
+      <h1>Voice of Customer Engine</h1>
+      <p>Paste or upload feedback for any product, set what you care about, get a ranked backlog and a PRD draft.</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="rail">
+      <section class="panel" aria-labelledby="h-src">
+        <h2 id="h-src">1 &middot; Feedback source</h2>
+        <div class="seg" role="tablist" aria-label="Source type">
+          <button role="tab" id="src-sample" aria-selected="true" data-src="sample">Sample</button>
+          <button role="tab" id="src-paste" aria-selected="false" data-src="paste">Paste</button>
+          <button role="tab" id="src-file" aria-selected="false" data-src="file">CSV file</button>
+        </div>
+        <div id="pane-sample">
+          <p class="hint" style="margin:0">71 invented reviews of a fictional food delivery app, Zesto, spread over 90 days. Use them to try every control.</p>
+        </div>
+        <div id="pane-paste" hidden>
+          <div class="field"><label for="pasteBox">One review per line. Add a rating first with a bar, like 2|App keeps crashing</label>
+            <textarea id="pasteBox" placeholder="1|Charged twice and no refund&#10;5|Fast and easy to use&#10;Search is slow on my phone"></textarea></div>
+          <button class="btn" id="btnPaste">Analyze pasted feedback</button>
+        </div>
+        <div id="pane-file" hidden>
+          <div class="field"><label for="fileIn">CSV or TSV with a header row</label>
+            <input type="file" id="fileIn" accept=".csv,.tsv,.txt"></div>
+          <p class="hint" style="margin:0">Recognized columns: review / text / content, rating / score / stars, date, and platform / segment. Only the text column is required.</p>
+        </div>
+        <div class="status" id="srcStatus" role="status"></div>
+      </section>
+
+      <details class="panel" open data-collapse>
+        <summary><h2 id="h-pref">2 &middot; Your preferences</h2></summary>
+        <div class="field"><label for="role">I am looking at this as a</label>
+          <select id="role"><option value="pm">Product manager</option><option value="designer">Designer</option><option value="founder">Founder</option><option value="support">Support lead</option></select></div>
+        <div class="field"><label for="goal">Main goal this quarter</label>
+          <select id="goal"><option value="churn">Reduce churn</option><option value="acq">Grow acquisition</option><option value="support">Cut support load</option><option value="rev">Increase revenue</option><option value="balanced">Balanced</option></select></div>
+        <div class="field"><label for="fw">Prioritization framework</label>
+          <select id="fw"><option value="rice">RICE</option><option value="ice">ICE</option><option value="custom">Custom weights</option></select></div>
+        <div class="sliders" id="customW" hidden>
+          <div class="field"><div class="lbl"><label for="wR">Reach</label><span class="num" id="vR">3</span></div><input type="range" id="wR" min="0" max="5" value="3"></div>
+          <div class="field"><div class="lbl"><label for="wI">Impact</label><span class="num" id="vI">4</span></div><input type="range" id="wI" min="0" max="5" value="4"></div>
+          <div class="field"><div class="lbl"><label for="wT">Trend</label><span class="num" id="vT">2</span></div><input type="range" id="wT" min="0" max="5" value="2"></div>
+          <div class="field"><div class="lbl"><label for="wE">Ease</label><span class="num" id="vE">2</span></div><input type="range" id="wE" min="0" max="5" value="2"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="trendOn" checked><span>Boost themes that are growing and demote ones that are fading</span></label>
+      </details>
+
+      <details class="panel" open data-collapse>
+        <summary><h2 id="h-fil">3 &middot; Filters</h2></summary>
+        <div class="field"><label for="fRating">Ratings</label>
+          <select id="fRating"><option value="all">All reviews</option><option value="3">3 stars and below</option><option value="2">2 stars and below</option></select></div>
+        <div class="field"><label for="fDays">Time window</label>
+          <select id="fDays"><option value="0">Everything</option><option value="30">Last 30 days</option><option value="60">Last 60 days</option></select></div>
+        <div class="field" id="segField" hidden><label for="fSeg">Segment</label><select id="fSeg"><option value="all">All</option></select></div>
+        <div class="field"><div class="lbl"><label for="fSev">Minimum severity of a review</label><span class="num" id="vSev">0.0</span></div>
+          <input type="range" id="fSev" min="0" max="80" value="0"></div>
+      </details>
+
+      <details class="panel" open data-collapse>
+        <summary><h2 id="h-cus">4 &middot; Your own themes</h2></summary>
+        <div class="field"><label for="custom">One per line, as Name: keyword, keyword</label>
+          <textarea id="custom" style="min-height:70px" placeholder="Delivery delays: late, delayed, cold food"></textarea></div>
+        <button class="btn ghost small" id="btnCustom">Apply themes</button>
+      </details>
+    </aside>
+
+    <main id="out" aria-live="polite"></main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+//#ENGINE_START
+var EFFORT_LABEL=["","a few days","about a week","2 to 3 weeks","about a month","a quarter or more"];
+var GOAL_LABEL={churn:"reducing churn",acq:"growing acquisition",support:"cutting support load",rev:"increasing revenue",balanced:"a balanced set of goals"};
+var GOAL_METRIC={churn:"30-day retention",acq:"install-to-first-order conversion",support:"support tickets per 1,000 orders",rev:"revenue per active user",balanced:"weekly active users"};
+var ROLE_MULT={
+  pm:{},
+  designer:{experience:1.25,quality:0.95,money:0.9},
+  founder:{money:1.25,quality:1.1,service:0.9},
+  support:{service:1.25,access:1.2,money:1.1,engagement:0.8}
+};
+var ROLE_MOVE={
+  pm:function(n){return "Scope the smallest release that removes the pain behind \""+n+"\", instrument it, and set a target before you build.";},
+  designer:function(n){return "Run a task-flow audit and five short user sessions on \""+n+"\" before proposing any new screens.";},
+  founder:function(n){return "Estimate the revenue or retention at risk from \""+n+"\" and decide whether to build it now, buy a fix, or accept it.";},
+  support:function(n){return "Write a macro and a help article for \""+n+"\" this week to deflect tickets, and hand the root cause to product with the ticket count.";}
+};
+var THEMES=[
+ {id:"crash",name:"Crashes and bugs",cat:"quality",kano:"Must-be",effort:3,
+  kws:["crash","freez","froze","bug","glitch","error","force close","black screen","not working","doesn't work","broken","stuck","unresponsive","don't respond"],
+  goals:{churn:.9,acq:.5,support:.6,rev:.5},metric:"crash-free sessions",
+  ideas:["Triage the top crash signatures from the latest release and hotfix the worst screens first","Add a staged rollout (5%, 25%, 100%) that halts automatically when the crash rate spikes","Show a recoverable error state instead of a blank or frozen screen"]},
+ {id:"perf",name:"Slow performance",cat:"quality",kano:"Performance",effort:3,
+  kws:["slow","lag","loading","takes forever","takes ages","battery","drain","heavy","sluggish","delay","timeout","spinner"],
+  goals:{churn:.8,acq:.6,support:.3,rev:.4},metric:"p75 screen load time",
+  ideas:["Set a load-time budget for the busiest screens and track it every release","Cache primary lists, paginate long feeds, and debounce search input","Profile memory and battery on mid-range devices, where the complaints cluster"]},
+ {id:"login",name:"Login and account access",cat:"access",kano:"Must-be",effort:2,
+  kws:["login","log in","logged out","sign in","sign-in","password","otp","verification","locked","reset link","can't access","cannot access"],
+  goals:{churn:.8,acq:.7,support:.8,rev:.5},metric:"login success rate",
+  ideas:["Add a fallback delivery channel for one-time codes and a visible resend timer","Keep sessions alive across app updates","Replace hard lockouts with a self-serve recovery flow"]},
+ {id:"pay",name:"Payments and refunds",cat:"money",kano:"Must-be",effort:3,
+  kws:["payment","charged","charge","refund","billing","card","deducted","transaction","double","money","wallet","upi","declined"],
+  goals:{churn:.7,acq:.3,support:.9,rev:1},metric:"payment success rate and refund time",
+  ideas:["Make payment requests idempotent so a retry can never charge twice","Auto-refund failed-but-debited transactions within a stated time and say so in the app","Add a refund tracker to the order screen so people stop contacting support"]},
+ {id:"price",name:"Pricing and fees",cat:"money",kano:"Performance",effort:2,
+  kws:["expensive","price","pricing","pricey","cost","fees","fee ","subscription","overpriced","hidden","surge","packaging charge"],
+  goals:{churn:.6,acq:.8,support:.2,rev:.8},metric:"checkout conversion",
+  ideas:["Show the full price breakdown before checkout so no fee appears at the last step","Test a transparent flat-fee or membership option against the current model","Explain surge pricing at the moment it applies"]},
+ {id:"ux",name:"Confusing navigation and UX",cat:"experience",kano:"Performance",effort:3,
+  kws:["confusing","hard to find","navigation","cluttered","complicated","unintuitive","layout","redesign","can't find","buried","filters","wrong button"],
+  goals:{churn:.6,acq:.8,support:.5,rev:.4},metric:"task completion rate and time to reorder",
+  ideas:["Run a five-user task test on the three jobs people fail at most","Make the most repeated action a single tap from the home screen","Persist filters and search state when people go back"]},
+ {id:"feat",name:"Missing features",cat:"experience",kano:"Delighter",effort:4,
+  kws:["wish","please add","would love","would be nice","missing","should have","lacks","no way to","feature","need an option","need option","dark mode","add a","option to"],
+  goals:{churn:.5,acq:.7,support:.1,rev:.6},metric:"feature adoption rate",
+  ideas:["Validate demand with a one-question in-app poll before building anything","Ship the most requested option as a small flagged release to a fraction of users","Publish the roadmap entry so people who asked can follow it"]},
+ {id:"support",name:"Customer support",cat:"service",kano:"Performance",effort:2,
+  kws:["customer service","customer support","support","no response","chat","helpline","agent","ticket","complaint","template","human","bot"],
+  goals:{churn:.7,acq:.3,support:1,rev:.3},metric:"first-response time and CSAT",
+  ideas:["Offer a path to a human after two unresolved bot turns","Set a response-time target and display it to the customer","Keep tickets open until the customer confirms the issue is solved"]},
+ {id:"notif",name:"Notifications and promo spam",cat:"engagement",kano:"Performance",effort:1,
+  kws:["notification","spam","promo","advert","ads","pop-up","popup","reminder","marketing","email","unsubscribe"],
+  goals:{churn:.6,acq:.2,support:.2,rev:.2},metric:"notification opt-out rate",
+  ideas:["Add a preference center with per-category controls","Cap promotional messages per week and respect quiet hours","Honor unsubscribe requests within one day"]},
+ {id:"onboard",name:"Onboarding and first use",cat:"experience",kano:"Performance",effort:2,
+  kws:["setup","set up","onboarding","tutorial","getting started","first time","intro","signup","sign up"],
+  goals:{churn:.6,acq:1,support:.5,rev:.4},metric:"time to first order",
+  ideas:["Replace the intro tutorial with a short, skippable first-order checklist","Ask for permissions with context, at the moment they are needed","Track time to first order as the onboarding metric"]},
+ {id:"privacy",name:"Privacy and permissions",cat:"trust",kano:"Must-be",effort:2,
+  kws:["privacy","permission","tracking","personal data","personal info","contacts","location access","delete my data","data collection"],
+  goals:{churn:.5,acq:.5,support:.3,rev:.2},metric:"permission grant rate",
+  ideas:["Explain each permission at the moment it is requested","Make non-essential permissions optional","Add a self-serve delete-my-data flow"]}
+];
+var STRENGTHS=[
+ {name:"Speed",re:/\b(?:fast|quick|speedy|on time|prompt)/},
+ {name:"Ease of use",re:/\b(?:easy|simple|smooth|intuitive|clean|effortless)/},
+ {name:"Offers and value",re:/\b(?:offer|discount|deal|worth|cheap|value)/},
+ {name:"Reliability",re:/\b(?:reliable|never had|works great|always works|consistent)/},
+ {name:"Helpful service",re:/\b(?:helpful|great service|excellent service|friendly|support was)/},
+ {name:"Selection and quality",re:/\b(?:selection|variety|quality|options)/}
+];
+var STOP=new Set("a an the and or but if is are was were be been being to of in on at for with from by as it its this that these those i me my we our you your they them their he she his her not no nor so than too very can will just do does did done have has had having get got app apps one also really still even only more most much many some any all about after again into over out up down off then there here when where why how what which who would could should may might must please every time keep keeps every day days week weeks every again always".split(" "));
+var NEG_RE=/\b(?:crash|freez|froze|stuck|bug|glitch|error|broken|worst|terrible|awful|horrible|bad|slow|lag|useless|annoying|frustrat|disappoint|waste|scam|fraud|uninstall|unusable|never|cannot|can't|won't|doesn't|didn't|fail|hate|ridiculous|expensive|confusing|misleading|locked|missing|no response|spam)/g;
+var POS_RE=/\b(?:love|great|awesome|excellent|smooth|easy|helpful|best|perfect|fast|quick|amazing|good|nice|clean|simple|happy|works|reliable|wonderful)/g;
+var SEV_RE=/\b(?:lost|deleted|twice|double|scam|fraud|uninstall|unusable|worst|cancel|refund|can't|cannot|never|data loss|locked out|force close|no response|no one|still waiting|third time)/;
+var REQ_RE=/\b(?:please add|wish|would love|would be nice|need an option|need option|missing|lacks|should have)/;
+
+function clamp(x,a,b){return Math.min(b,Math.max(a,x));}
+function escRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}
+function pct(x){return Math.round(x*100)+"%";}
+function slug(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"theme";}
+
+function compileThemes(custom){
+  var list=THEMES.slice();
+  (custom||[]).forEach(function(c){
+    list.push({id:"c_"+slug(c.name),name:c.name,cat:"custom",kano:"Performance",effort:3,kws:c.kws,
+      goals:{churn:.5,acq:.5,support:.5,rev:.5},metric:"mentions per 1,000 reviews",
+      ideas:["Read the strongest quotes and write down the exact job the user is trying to do","Size the problem: how many users and how often, then set a target","Ship the smallest change that removes the complaint and re-measure mentions"]});
+  });
+  list.forEach(function(t){t.re=new RegExp("\\b(?:"+t.kws.map(escRe).join("|")+")","g");});
+  return list;
+}
+function parseCustom(text){
+  var out=[];
+  String(text||"").split(/\n/).forEach(function(line){
+    var m=line.match(/^\s*([^:]{2,40}):\s*(.+)$/);
+    if(!m)return;
+    var kws=m[2].split(",").map(function(s){return s.trim().toLowerCase();}).filter(Boolean);
+    if(kws.length)out.push({name:m[1].trim(),kws:kws});
+  });
+  return out;
+}
+function count(re,s){re.lastIndex=0;var n=0;while(re.exec(s))n++;re.lastIndex=0;return n;}
+
+function sentOf(r,low){
+  if(r.rating!=null)return r.rating<=2?"neg":(r.rating===3?"neu":"pos");
+  var n=count(NEG_RE,low),p=count(POS_RE,low);
+  return n>p?"neg":(p>n?"pos":"neu");
+}
+function sevOf(r,sent,low){
+  var base;
+  if(r.rating!=null)base={1:1,2:.8,3:.5,4:.25,5:.1}[Math.round(r.rating)]||.5;
+  else base=sent==="neg"?.8:(sent==="neu"?.5:.15);
+  return Math.min(1,base+(SEV_RE.test(low)?.25:0));
+}
+function wOf(sent){return sent==="neg"?1:(sent==="neu"?.6:.25);}
+
+function analyze(raw,p){
+  var maxD=raw.reduce(function(m,r){return r.date&&r.date>m?r.date:m;},0);
+  var rows=raw.filter(function(r){
+    if(p.rating==="2"&&!(r.rating!=null&&r.rating<=2))return false;
+    if(p.rating==="3"&&!(r.rating!=null&&r.rating<=3))return false;
+    if(p.days>0&&r.date&&maxD-r.date>p.days*864e5)return false;
+    if(p.segment&&p.segment!=="all"&&r.segment!==p.segment)return false;
+    return true;
+  }).map(function(r){
+    var low=r.text.toLowerCase().replace(/[’]/g,"'");
+    var sent=sentOf(r,low);
+    return {r:r,low:low,sent:sent,sev:sevOf(r,sent,low)};
+  });
+  var themes=compileThemes(p.custom);
+  var agg={};
+  var unclassified={};
+  var unclCount=0;
+  var strengthCount={};
+  rows.forEach(function(x){
+    var hits=[];
+    themes.forEach(function(t){var h=count(t.re,x.low);if(h>0)hits.push({t:t,h:h});});
+    hits.sort(function(a,b){return b.h-a.h;});
+    var use=hits.slice(0,1);
+    if(hits.length>1&&hits[1].h>=Math.max(1,hits[0].h*.5))use.push(hits[1]);
+    if(!use.length){
+      unclCount++;
+      if(x.sent!=="pos"){
+        x.low.match(/[a-z']+/g)||[];
+        (x.low.match(/[a-z]+/g)||[]).forEach(function(w){
+          if(w.length>3&&!STOP.has(w))unclassified[w]=(unclassified[w]||0)+1;
+        });
+      }
+    }
+    if(x.sent==="pos"){
+      STRENGTHS.forEach(function(s){if(s.re.test(x.low))strengthCount[s.name]=(strengthCount[s.name]||0)+1;});
+    }
+    if(x.sev<p.minSev)return;
+    use.forEach(function(h){
+      var w=wOf(x.sent);
+      if(h.t.id==="feat"&&REQ_RE.test(x.low))w=Math.max(w,.8);
+      var a=agg[h.t.id]||(agg[h.t.id]={w:0,sw:0,n:0,items:[],lowRated:0});
+      a.w+=w;a.sw+=w*x.sev;
+      if(w>=.6){a.n++;if(x.r.rating!=null&&x.r.rating<=2)a.lowRated++;}
+      a.items.push({x:x,w:w});
+    });
+  });
+  var total=rows.length;
+  var dated=rows.filter(function(x){return x.r.date;});
+  var trendOK=dated.length>=12&&dated.length>=.6*total;
+  var lo=0,hi=0;
+  if(trendOK){
+    var ds=dated.map(function(x){return x.r.date;}).sort(function(a,b){return a-b;});
+    lo=ds[Math.floor(ds.length/3)];hi=ds[Math.floor(ds.length*2/3)];
+  }
+  var gw={churn:1,acq:1,support:1,rev:1};
+  if(p.goal&&p.goal!=="balanced"){gw={churn:.3,acq:.3,support:.3,rev:.3};gw[p.goal]=1;}
+  var gsum=gw.churn+gw.acq+gw.support+gw.rev;
+  var mult=ROLE_MULT[p.role]||{};
+  var list=[];
+  themes.forEach(function(t){
+    var a=agg[t.id];
+    if(!a||a.n<2)return;
+    var sev=a.sw/a.w;
+    var share=a.w/Math.max(1,total);
+    var trend=0,known=false,early=0,late=0;
+    if(trendOK){
+      var ew=0,lw=0,ec=0,lc=0;
+      dated.forEach(function(x){if(x.r.date<=lo)ec++;if(x.r.date>=hi)lc++;});
+      a.items.forEach(function(it){
+        if(!it.x.r.date||it.w<.6)return;
+        if(it.x.r.date<=lo)ew++;
+        if(it.x.r.date>=hi)lw++;
+      });
+      if(ec>=6&&lc>=6){
+        early=ew/ec;late=lw/lc;known=true;
+        trend=clamp((late-early)/Math.max(early,.03),-1,3);
+      }
+    }
+    var fit=(t.goals.churn*gw.churn+t.goals.acq*gw.acq+t.goals.support*gw.support+t.goals.rev*gw.rev)/gsum;
+    var rm=mult[t.cat]||1;
+    var tm=p.trendOn&&known?1+.25*clamp(trend,-1,1):1;
+    var impact=clamp(10*sev*(.4+.5*fit)*rm*tm,0,10);
+    var conf=clamp(.4+.6*Math.min(1,a.n/20),0,1);
+    var eff=(p.effort&&p.effort[t.id])||t.effort;
+    list.push({t:t,id:t.id,name:t.name,cat:t.cat,kano:t.kano,n:a.n,w:a.w,share:share,sev:sev,trend:trend,trendKnown:known,
+      fit:fit,rm:rm,tm:tm,impact:impact,conf:conf,effort:eff,lowRated:a.lowRated,items:a.items});
+  });
+  var maxShare=list.reduce(function(m,t){return Math.max(m,t.share);},0.0001);
+  var W=p.weights||{reach:3,impact:4,trend:2,ease:2};
+  var wsum=Math.max(1,W.reach+W.impact+W.trend+W.ease);
+  list.forEach(function(t){
+    t.reach=10*t.share/maxShare;
+    t.ease=(6-t.effort)*2;
+    var tr01=p.trendOn&&t.trendKnown?(clamp(t.trend,-1,1)+1)/2:.5;
+    if(p.framework==="ice")t.raw=t.impact*(t.conf*10)*t.ease/10;
+    else if(p.framework==="custom")t.raw=(W.reach*t.reach/10+W.impact*t.impact/10+W.trend*tr01+W.ease*t.ease/10)/wsum*100;
+    else t.raw=t.reach*t.impact*t.conf/t.effort;
+  });
+  var maxRaw=list.reduce(function(m,t){return Math.max(m,t.raw);},0.0001);
+  list.forEach(function(t){t.score=t.raw/maxRaw*100;});
+  list.sort(function(a,b){return b.score-a.score;});
+  list.forEach(function(t,i){
+    t.rank=i+1;
+    var f=i/Math.max(1,list.length);
+    t.moscow=f<.25?"Must":(f<.5?"Should":(f<.75?"Could":"Later"));
+    var q=t.items.map(function(it){return {text:it.x.r.text,sev:it.x.sev,rating:it.x.r.rating,w:it.w};})
+      .filter(function(q){return q.w>=.6;});
+    q.sort(function(a,b){
+      var la=a.text.length>=40&&a.text.length<=230?0:1,lb=b.text.length>=40&&b.text.length<=230?0:1;
+      return la-lb||b.sev-a.sev;
+    });
+    var seen={};
+    t.quotes=q.filter(function(x){var k=x.text.slice(0,40);if(seen[k])return false;seen[k]=1;return true;}).slice(0,4);
+  });
+  var ratings=rows.filter(function(x){return x.r.rating!=null;});
+  var stats={
+    total:total,themes:list.length,
+    unhappy:total?rows.filter(function(x){return x.sent==="neg";}).length/total:0,
+    avg:ratings.length?ratings.reduce(function(s,x){return s+x.r.rating;},0)/ratings.length:null,
+    dated:trendOK,unclassified:unclCount
+  };
+  var strengths=Object.keys(strengthCount).map(function(k){return {name:k,n:strengthCount[k]};}).sort(function(a,b){return b.n-a.n;}).slice(0,5);
+  var terms=Object.keys(unclassified).filter(function(k){return unclassified[k]>=2;}).map(function(k){return {w:k,n:unclassified[k]};})
+    .sort(function(a,b){return b.n-a.n;}).slice(0,6);
+  return {themes:list,stats:stats,strengths:strengths,terms:terms};
+}
+
+function explain(th,list,p){
+  var out=[];
+  var sevWord=th.sev>=.7?"high":(th.sev>=.45?"moderate":"low");
+  var sevWhy=th.sev>=.7?"people describe being blocked, losing money, or leaving":(th.sev>=.45?"people are frustrated but still using the product":"mostly mild annoyance");
+  out.push(pct(th.share)+" of reviews raise this ("+th.n+" mentions), so its reach is "+th.reach.toFixed(1)+" out of 10.");
+  out.push("Severity is "+sevWord+" ("+th.sev.toFixed(2)+"): "+sevWhy+".");
+  if(th.trendKnown){
+    var t=Math.round(th.trend*100);
+    out.push(t>10?"It is growing: mentions are up "+t+"% in the latest third of the period compared with the earliest third."
+      :(t<-10?"It is fading: mentions are down "+Math.abs(t)+"% in the latest third compared with the earliest third."
+      :"Mentions are flat across the period."));
+  } else out.push("There are not enough dated reviews to judge a trend, so it is treated as neutral.");
+  out.push("Fit with your goal of "+(GOAL_LABEL[p.goal]||"balanced goals")+" is "+(th.fit>=.75?"strong":(th.fit>=.5?"moderate":"weak"))+
+    ((th.rm||1)!==1?", and your "+({pm:"product manager",designer:"designer",founder:"founder",support:"support lead"}[p.role])+" lens "+(th.rm>1?"raises":"lowers")+" its impact":"")+".");
+  out.push("Effort is set to "+th.effort+" of 5 ("+EFFORT_LABEL[th.effort]+") and confidence is "+pct(th.conf)+", based on "+th.n+" mentions.");
+  var cmp="";
+  var comps=function(x){return {reach:x.reach,impact:x.impact,confidence:x.conf*10,ease:x.ease};};
+  var labels={reach:"reach",impact:"impact",confidence:"confidence",ease:"ease of delivery"};
+  if(th.rank>1){
+    var above=list[th.rank-2],a=comps(th),b=comps(above),worst=null,wr=9;
+    Object.keys(a).forEach(function(k){var r=a[k]/Math.max(.01,b[k]);if(r<wr){wr=r;worst=k;}});
+    cmp="Ranked #"+th.rank+", just below "+above.name+". The biggest gap is "+labels[worst]+" ("+a[worst].toFixed(1)+" versus "+b[worst].toFixed(1)+").";
+  } else if(list.length>1){
+    var below=list[1],a2=comps(th),b2=comps(below),best=null,br=0;
+    Object.keys(a2).forEach(function(k){var r=a2[k]/Math.max(.01,b2[k]);if(r>br){br=r;best=k;}});
+    cmp="Ranked #1, ahead of "+below.name+" mostly on "+labels[best]+" ("+a2[best].toFixed(1)+" versus "+b2[best].toFixed(1)+").";
+  }
+  return {points:out,compare:cmp};
+}
+
+function prdFor(th,list,p,ctx){
+  var goal=GOAL_LABEL[p.goal]||"a balanced set of goals";
+  var t=th.t;
+  var q=th.quotes.slice(0,3).map(function(x){return "  - \""+x.text.slice(0,200)+"\""+(x.rating!=null?" ("+x.rating+(x.rating===1?" star":" stars")+")":"");}).join("\n");
+  var later=list.filter(function(x){return x.rank>th.rank;}).slice(0,2).map(function(x){return x.name;});
+  var lowShare=th.n?Math.round(100*th.lowRated/th.n):0;
+  var trendLine=th.trendKnown?(th.trend>.1?"Mentions are rising ("+Math.round(th.trend*100)+"% more in the latest third of the period).":(th.trend<-.1?"Mentions are falling.":"Mentions are stable.")):"Trend is unknown because reviews are not dated.";
+  return [
+   "PRD: "+th.name,
+   "Status: draft  |  Source: "+ctx.source+"  |  Reviews analyzed: "+ctx.total,
+   "",
+   "1. Problem",
+   th.n+" of "+ctx.total+" reviews ("+pct(th.share)+") describe problems with "+th.name.toLowerCase()+". Severity scores "+th.sev.toFixed(2)+" out of 1, and "+lowShare+"% of the mentions come from 1 or 2 star reviews. "+trendLine,
+   "",
+   "2. Evidence",
+   q||"  - (no quotes available)",
+   "",
+   "3. Goal",
+   "Support "+goal+" by moving "+t.metric+". Secondary metric: "+GOAL_METRIC[p.goal||"balanced"]+".",
+   "",
+   "4. Proposed solution (first release)",
+   t.ideas.map(function(s){return "  - "+s;}).join("\n"),
+   "",
+   "5. Success metrics",
+   "  - Primary: "+t.metric+" (set the baseline in week 1, then a target for week 6)",
+   "  - Guardrail: no drop in order completion or average rating",
+   "  - Voice of customer: mentions of this theme per 100 reviews falls by a third within two release cycles",
+   "",
+   "6. Non-goals",
+   later.length?"  - Not addressing "+later.join(" or ")+" in this release; they rank lower on the current backlog":"  - Anything outside this theme in this release",
+   "",
+   "7. Risks and open questions",
+   "  - Effort estimate is "+th.effort+" of 5 ("+EFFORT_LABEL[th.effort]+"); confirm with engineering",
+   "  - Confidence is "+pct(th.conf)+" from "+th.n+" mentions; validate with 5 to 8 user conversations",
+   "  - Keyword-based theme matching can misfile a review; check the quotes above before committing",
+   "",
+   "8. Recommended first move",
+   (ROLE_MOVE[p.role]||ROLE_MOVE.pm)(th.name)
+  ].join("\n");
+}
+
+function splitCSV(txt,d){
+  var rows=[],row=[],cur="",q=false,i,c;
+  for(i=0;i<txt.length;i++){
+    c=txt[i];
+    if(q){
+      if(c==='"'){if(txt[i+1]==='"'){cur+='"';i++;}else q=false;}
+      else cur+=c;
+    } else if(c==='"')q=true;
+    else if(c===d){row.push(cur);cur="";}
+    else if(c==="\n"){row.push(cur);rows.push(row);row=[];cur="";}
+    else if(c!=="\r")cur+=c;
+  }
+  if(cur.length||row.length){row.push(cur);rows.push(row);}
+  return rows;
+}
+function parseInput(txt){
+  txt=String(txt||"").replace(/^﻿/,"");
+  var first=(txt.split("\n")[0]||"");
+  var delim=[",","\t",";"].map(function(d){return {d:d,n:first.split(d).length};}).sort(function(a,b){return b.n-a.n;})[0];
+  var TEXTC=["review","text","content","body","comment","feedback","message","description","review text"];
+  if(delim.n>1){
+    var rows=splitCSV(txt,delim.d);
+    var hdr=rows[0].map(function(h){return h.trim().toLowerCase();});
+    var ti=-1;
+    TEXTC.forEach(function(n){if(ti<0&&hdr.indexOf(n)>=0)ti=hdr.indexOf(n);});
+    if(ti>=0){
+      var find=function(names){var k=-1;names.forEach(function(n){if(k<0&&hdr.indexOf(n)>=0)k=hdr.indexOf(n);});return k;};
+      var ri=find(["rating","score","stars","star","review rating"]);
+      var di=find(["date","at","time","created","timestamp","created_at","review date"]);
+      var si=find(["platform","os","device","segment","version","country"]);
+      var out=[];
+      rows.slice(1).forEach(function(r){
+        var t=(r[ti]||"").trim();
+        if(!t)return;
+        var rt=ri>=0?parseFloat(r[ri]):NaN;
+        var dt=di>=0?Date.parse(r[di]):NaN;
+        out.push({text:t,rating:isNaN(rt)?null:rt,date:isNaN(dt)?null:dt,segment:si>=0&&r[si]?r[si].trim():null});
+      });
+      return out.slice(0,20000);
+    }
+  }
+  var res=[];
+  txt.split("\n").forEach(function(line){
+    line=line.trim();
+    if(!line)return;
+    var m=line.match(/^([1-5])(?:\.0)?\s*(?:\||,|\t|:|-)\s*(.+)$/);
+    if(m)res.push({text:m[2].trim(),rating:+m[1],date:null,segment:null});
+    else res.push({text:line,rating:null,date:null,segment:null});
+  });
+  return res.slice(0,20000);
+}
+
+var BASE=Date.UTC(2026,11,3);
+var SAMPLE_RAW=[
+[1,2,"Got charged twice for one order and support just sent a template reply. Still waiting on my refund."],
+[1,4,"Payment failed but money was deducted from my account. Refund took 9 days."],
+[2,6,"UPI payment keeps failing at the last step, tried 4 times. Had to order on a competitor app."],
+[1,9,"Charged double again. This is the third time this month. Uninstalling."],
+[2,11,"Card gets declined randomly even though it works everywhere else."],
+[1,13,"Money deducted, order not placed. No refund yet, no one is responding."],
+[3,18,"Payment page is slow and I'm scared to press pay twice."],
+[2,20,"Wallet balance showed the wrong amount after a cancelled order. Refund missing."],
+[1,24,"Transaction stuck for hours and then the amount was charged anyway."],
+[3,31,"Would be great if saved cards didn't ask for the CVV every single time."],
+[1,3,"App crashes every time I open the cart after the latest update. Unusable."],
+[1,8,"Freezes on the tracking screen and I have to force close it. Lost my order status."],
+[2,14,"Keeps crashing on Android 14 right after login."],
+[2,22,"Lots of glitches since the update, buttons don't respond."],
+[1,27,"Black screen after the splash. Reinstalled twice, same bug."],
+[3,35,"Occasional freeze when applying coupons, otherwise fine."],
+[2,44,"Order history screen throws an error and won't load."],
+[1,52,"Crashed in the middle of paying. Worst timing ever."],
+[2,5,"Super slow to load restaurant menus on 4G, takes forever."],
+[3,16,"Laggy scrolling in the home feed, battery drain is noticeable."],
+[2,29,"Map takes ages to load so I can't see where my delivery is."],
+[3,41,"Search is sluggish, long delay after every letter."],
+[2,58,"App is heavy and slows down my phone."],
+[3,72,"Loading spinners everywhere, wish it were faster."],
+[1,7,"OTP never arrives, locked out of my account for two days."],
+[2,15,"Logged out every time I update the app, and then verification fails."],
+[2,25,"Can't reset my password, the link says expired immediately."],
+[1,33,"Account locked after too many OTP tries. Support didn't help."],
+[3,47,"Sign in with Google works only half the time."],
+[2,63,"Have to log in again every few days, annoying."],
+[2,10,"Delivery fees and platform charges make everything so expensive now."],
+[2,19,"Hidden fees show up only at checkout. Felt misleading."],
+[3,37,"Subscription is overpriced for what it gives. Prices went up again."],
+[2,49,"Surge pricing during rain is ridiculous."],
+[3,66,"The packaging charge is new and pointless."],
+[1,80,"Too costly compared with ordering directly from the restaurant."],
+[2,12,"Hard to find past orders, buried under three menus."],
+[3,28,"The new home screen is cluttered and I can't find the search bar."],
+[2,39,"Filters are confusing and reset every time I go back."],
+[3,55,"Reorder should be one tap, instead the navigation takes forever."],
+[2,68,"Checkout layout is unintuitive, I keep tapping the wrong button."],
+[3,77,"The redesign made everything harder to find."],
+[4,17,"Love the app but please add dark mode, my eyes hurt at night."],
+[3,26,"Would love to schedule an order for later. Missing feature for office lunches."],
+[4,36,"Wish I could split the bill with friends inside the app."],
+[3,45,"Need an option to save multiple addresses with labels."],
+[4,60,"Please add live order tracking with the rider's phone number visible."],
+[3,74,"Would be nice to filter vegetarian only. Lacks dietary filters."],
+[1,6,"Customer service is a bot loop. No way to reach a human agent."],
+[2,21,"Raised a complaint and got no response for five days."],
+[1,30,"Chat support closes the ticket without solving anything."],
+[2,50,"Support replied with the same template three times."],
+[3,69,"Helpline wait time is huge."],
+[2,40,"Too many promo notifications, I get five a day."],
+[3,53,"Spam notifications at midnight. Let me control reminders."],
+[2,61,"Stop sending marketing emails after I unsubscribed."],
+[3,82,"Pop-up ads when I open the app are annoying."],
+[3,23,"First time setup was confusing, took a while to understand how to add an address."],
+[3,56,"The intro tutorial skips straight to location permission with no explanation."],
+[4,70,"Signup was fine but getting started tips would help."],
+[2,32,"Why does it need my contacts and constant location access? Privacy concerns."],
+[3,64,"Wish there was a clear way to delete my personal data."],
+[5,3,"Fast delivery and a great app, love the offers. Very smooth ordering."],
+[5,7,"Best food delivery app, easy to use and the tracking is excellent."],
+[5,12,"Smooth, simple, great restaurant selection."],
+[4,21,"Easy ordering and helpful rider updates. Works great for me."],
+[5,34,"Love the reorder feature and perfect delivery times."],
+[5,48,"Awesome discounts and quick delivery."],
+[4,59,"Clean and easy interface, never had issues."],
+[5,71,"Great experience every time, excellent service."],
+[5,85,"Really helpful app for busy weekdays."]
+];
+var SAMPLE_REVIEWS=SAMPLE_RAW.map(function(a,i){
+  return {rating:a[0],date:BASE-a[1]*864e5,text:a[2],segment:/android/i.test(a[2])||i%3?"Android":"iOS"};
+});
+var SAMPLE_COMP=[
+"1|Support is useless, chatbot just repeats itself and nobody replies to my complaint",
+"2|Customer service never responds. Ticket closed without a fix.",
+"1|Prices are insanely high with surprise fees added at checkout",
+"2|Delivery fees and packaging charges keep going up, overpriced",
+"3|Too expensive compared to ordering directly",
+"2|Spam notifications and promo emails all day, can't turn them off",
+"1|Constant pop-up ads and marketing notifications, annoying",
+"2|Too many reminders and promo messages every day",
+"2|Navigation is confusing, I can't find my past orders",
+"3|Cluttered home screen and complicated checkout",
+"2|Filters are confusing and the layout changed for the worse",
+"3|Wish there was dark mode and order scheduling",
+"3|Would love to split bills, missing feature",
+"2|Support agent never replied, complaint still open",
+"2|Setup was confusing, tutorial is useless",
+"4|Fast delivery, easy to use",
+"5|Great selection and smooth app",
+"5|Love the discounts, works great",
+"3|App is slow to load menus and drains battery",
+"2|Laggy and sluggish on my phone",
+"1|Payment failed and money deducted, refund took a week",
+"2|Crashes sometimes on checkout",
+"4|Good offers and quick delivery",
+"3|OTP arrives late, annoying login",
+"2|Hidden fees and surge pricing make it expensive",
+"3|Support is slow, wait time is huge",
+"4|Easy to order, helpful rider updates",
+"2|Privacy permissions too invasive, wants my contacts",
+"3|Too many promo notifications at night",
+"2|Confusing redesign, harder to find reorder"
+].join("\n");
+//#ENGINE_END
+</script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  var S={src:"sample",reviews:SAMPLE_REVIEWS,srcName:"Zesto sample",sel:null,tab:"why",effort:{},comp:null,compName:""};
+  var VOTES={};
+  try{VOTES=JSON.parse(localStorage.getItem("voc-votes")||"{}")||{};}catch(e){VOTES={};}
+  function saveVotes(){try{localStorage.setItem("voc-votes",JSON.stringify(VOTES));}catch(e){}}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  var toastT;
+  function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("on");},1800);}
+
+  function prefs(){
+    return {
+      role:$("role").value,goal:$("goal").value,framework:$("fw").value,trendOn:$("trendOn").checked,
+      weights:{reach:+$("wR").value,impact:+$("wI").value,trend:+$("wT").value,ease:+$("wE").value},
+      rating:$("fRating").value,days:+$("fDays").value,segment:$("fSeg").value,minSev:+$("fSev").value/100,
+      custom:parseCustom($("custom").value),effort:S.effort
+    };
+  }
+  function setSegments(){
+    var segs={};
+    S.reviews.forEach(function(r){if(r.segment)segs[r.segment]=1;});
+    var keys=Object.keys(segs);
+    var sel=$("fSeg"),cur=sel.value;
+    sel.innerHTML='<option value="all">All</option>'+keys.map(function(k){return '<option>'+esc(k)+'</option>';}).join("");
+    sel.value=keys.indexOf(cur)>=0?cur:"all";
+    $("segField").hidden=keys.length<2;
+  }
+  function status(){
+    var rated=S.reviews.filter(function(r){return r.rating!=null;}).length;
+    var dated=S.reviews.filter(function(r){return r.date;}).length;
+    $("srcStatus").textContent=S.reviews.length+" reviews loaded from "+S.srcName+" ("+rated+" with ratings, "+dated+" with dates).";
+  }
+
+  function trendCell(t){
+    if(!t.trendKnown)return '<span class="trend flat" title="Not enough dated reviews">n/a</span>';
+    var v=Math.round(t.trend*100);
+    if(v>10)return '<span class="trend up" title="Mentions rising">&#9650; '+v+'%</span>';
+    if(v<-10)return '<span class="trend down" title="Mentions falling">&#9660; '+Math.abs(v)+'%</span>';
+    return '<span class="trend flat" title="Mentions flat">&#9654; flat</span>';
+  }
+  function effOpts(v){return [1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(n===v?" selected":"")+'>'+n+' &middot; '+EFFORT_LABEL[n]+'</option>';}).join("");}
+
+  function render(){
+    var p=prefs();
+    if(!S.reviews.length){$("out").innerHTML='<div class="panel empty">No feedback loaded yet. Paste reviews or upload a CSV.</div>';return;}
+    var R=analyze(S.reviews,p);
+    var list=R.themes;
+    if(!list.length){
+      $("out").innerHTML='<div class="panel empty">No theme has two or more matching reviews with these filters. Loosen the filters, or add your own theme with keywords from your data.</div>';
+      return;
+    }
+    if(!S.sel||!list.some(function(t){return t.id===S.sel;}))S.sel=list[0].id;
+    var th=list.filter(function(t){return t.id===S.sel;})[0];
+    var h='';
+    h+='<div class="summary" aria-label="Summary">'
+      +'<div><b>'+R.stats.total+'</b><span>reviews analyzed</span></div>'
+      +'<div><b>'+R.stats.themes+'</b><span>themes with 2+ mentions</span></div>'
+      +'<div><b>'+pct(R.stats.unhappy)+'</b><span>negative reviews</span></div>'
+      +'<div><b>'+(R.stats.avg==null?'n/a':R.stats.avg.toFixed(1))+'</b><span>average rating</span></div>'
+      +'<div><b>'+R.stats.unclassified+'</b><span>not matched to a theme</span></div></div>';
+    var fwName={rice:"RICE",ice:"ICE",custom:"Custom weights"}[p.framework];
+    h+='<section aria-labelledby="bl"><div class="sec-h"><h2 id="bl">Ranked backlog</h2><p>Scored with '+fwName+' for '+GOAL_LABEL[p.goal]+'. Change effort to re-rank.</p></div><div class="rows">';
+    list.forEach(function(t){
+      h+='<div class="row'+(t.id===S.sel?' sel':'')+'"><span class="rank">'+t.rank+'</span>'
+       +'<button class="name" data-pick="'+t.id+'"'+(t.id===S.sel?' aria-current="true"':'')+'><b>'+esc(t.name)+'</b><span class="tags"><em class="pill '+t.moscow.toLowerCase()+'">'+t.moscow+'</em><span>'+t.kano+'</span></span></button>'
+       +'<div class="meta"><span class="m"><i>Reviews</i>'+pct(t.share)+'</span>'
+       +'<span class="m"><i>Severity</i>'+t.sev.toFixed(2)+'</span>'
+       +'<span class="score" role="img" aria-label="Score '+Math.round(t.score)+' of 100"><span class="bar"><span style="width:'+Math.round(t.score)+'%"></span></span><b>'+Math.round(t.score)+'</b></span>'
+       +trendCell(t)
+       +'<label class="eff"><span>Effort</span><select data-eff="'+t.id+'" aria-label="Effort for '+esc(t.name)+'">'+effOpts(t.effort)+'</select></label></div></div>';
+    });
+    h+='</div></section>';
+
+    var ex=explain(th,list,p);
+    var vote=VOTES[th.id];
+    var up=0,dn=0;Object.keys(VOTES).forEach(function(k){if(VOTES[k]==="up")up++;else if(VOTES[k]==="down")dn++;});
+    h+='<section class="bench" aria-labelledby="bt"><div class="bench-h"><div><h2 id="bt">'+esc(th.name)+'</h2><p>Rank '+th.rank+' of '+list.length+' &middot; '+th.moscow+' &middot; Kano: '+th.kano+'</p></div>'
+      +'<div class="votes"><span>Is this theme right?</span><button class="btn ghost small" data-vote="up" aria-pressed="'+(vote==="up")+'">Useful</button><button class="btn ghost small" data-vote="down" aria-pressed="'+(vote==="down")+'">Wrong</button>'
+      +'<span class="num" title="Share of voted themes marked useful">'+((up+dn)?Math.round(100*up/(up+dn))+'% accepted ('+(up+dn)+')':'no votes yet')+'</span></div></div>'
+      +'<div class="tabs" role="tablist">'
+      +[["why","Why it ranks here"],["ev","Evidence"],["prd","PRD draft"]].map(function(x){return '<button role="tab" data-tab="'+x[0]+'" aria-selected="'+(S.tab===x[0])+'">'+x[1]+'</button>';}).join("")
+      +'</div><div class="tabbody">';
+    if(S.tab==="why"){
+      h+='<div class="why">'+ex.points.map(function(s){return '<p>'+esc(s)+'</p>';}).join("")
+        +(ex.compare?'<p class="compare">'+esc(ex.compare)+'</p>':'')
+        +'<div class="facts"><div><b>'+th.reach.toFixed(1)+'</b><span>Reach /10</span></div><div><b>'+th.impact.toFixed(1)+'</b><span>Impact /10</span></div><div><b>'+pct(th.conf)+'</b><span>Confidence</span></div><div><b>'+th.effort+'/5</b><span>Effort</span></div><div><b>'+Math.round(th.score)+'</b><span>Score /100</span></div></div></div>';
+    } else if(S.tab==="ev"){
+      h+=th.quotes.length?th.quotes.map(function(q){return '<blockquote class="quote">'+esc(q.text)+'<small>'+(q.rating!=null?q.rating+(q.rating===1?' star':' stars')+' &middot; ':'')+'severity '+q.sev.toFixed(2)+'</small></blockquote>';}).join(""):'<p class="note">No quotes available.</p>';
+      h+='<p class="note">Showing the most severe reviews first. Read them before trusting the ranking: matching is keyword based and can misfile a review.</p>';
+    } else {
+      var prd=prdFor(th,list,p,{source:S.srcName,total:R.stats.total});
+      S.lastPRD=prd;
+      h+='<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button class="btn small" data-copy="prd">Copy PRD</button><button class="btn ghost small" data-copy="backlog">Copy backlog as markdown</button></div><div class="prd" id="prdBox">'+esc(prd)+'</div>';
+    }
+    h+='</div></section>';
+
+    if(R.strengths.length){
+      h+='<section><div class="sec-h"><h2>What users already like</h2><p>Protect these while you fix the rest.</p></div><div class="chips">'
+        +R.strengths.map(function(s){return '<span class="chip">'+esc(s.name)+'<b>'+s.n+'</b></span>';}).join("")+'</div></section>';
+    }
+    if(R.terms.length){
+      h+='<section><div class="sec-h"><h2>Possible new themes</h2><p>Words that repeat in reviews no theme matched. Click one to track it.</p></div><div class="chips">'
+        +R.terms.map(function(s){return '<button class="chip" data-term="'+esc(s.w)+'">'+esc(s.w)+'<b>'+s.n+'</b></button>';}).join("")+'</div></section>';
+    }
+    h+=compareHTML(p,list);
+    $("out").innerHTML=h;
+    S.lastBacklog=list;
+    S.lastP=p;
+  }
+
+  function compareHTML(p,list){
+    var h='<section aria-labelledby="cp"><div class="sec-h"><h2 id="cp">Competitor gap</h2><p>Paste a rival product\'s reviews to see where you can win.</p></div>'
+      +'<div class="panel"><div class="field"><label for="compBox">Same format as the paste box</label><textarea id="compBox" style="min-height:90px">'+esc(S.compText||"")+'</textarea></div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-comp="run">Compare</button><button class="btn ghost small" data-comp="sample">Load sample competitor</button></div>';
+    if(S.comp){
+      var rows=list.map(function(t){
+        var c=S.comp.filter(function(x){return x.id===t.id;})[0];
+        var theirs=c?c.share:0,mine=t.share,d=Math.round((theirs-mine)*100);
+        var verdict=d>=8?"Their weakness":(d<=-8?"Your gap":"Similar");
+        return {name:t.name,mine:mine,theirs:theirs,d:d,v:verdict};
+      });
+      h+='<div class="tbl" style="margin-top:14px"><table><thead><tr><th>Theme</th><th class="n">Yours</th><th class="n">'+esc(S.compName)+'</th><th class="n">Difference</th><th>Read</th></tr></thead><tbody>'
+        +rows.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td class="n">'+pct(r.mine)+'</td><td class="n">'+pct(r.theirs)+'</td><td class="n">'+(r.d>0?'+':'')+r.d+' pts</td><td>'+r.v+'</td></tr>';}).join("")
+        +'</tbody></table></div><p class="note" style="margin-top:8px">"Their weakness" means their users complain about it far more than yours do, so doing it well is a way to win them over. "Your gap" means yours complain more.</p>';
+    }
+    return h+'</div></section>';
+  }
+
+  function runComp(){
+    var txt=($("compBox")&&$("compBox").value)||S.compText||"";
+    S.compText=txt;
+    var rv=parseInput(txt);
+    if(rv.length<5){toast("Add at least 5 competitor reviews");return;}
+    var p=prefs();p.rating="all";p.days=0;p.segment="all";p.minSev=0;
+    var R=analyze(rv,p);
+    S.comp=R.themes.map(function(t){return {id:t.id,share:t.share};});
+    S.compName="Competitor";
+    render();
+  }
+
+  function backlogMd(){
+    var l=S.lastBacklog||[];
+    return "| # | Theme | Priority | Reviews | Severity | Effort | Score |\n|---|---|---|---|---|---|---|\n"+l.map(function(t){
+      return "| "+t.rank+" | "+t.name+" | "+t.moscow+" | "+pct(t.share)+" | "+t.sev.toFixed(2)+" | "+t.effort+"/5 | "+Math.round(t.score)+" |";
+    }).join("\n");
+  }
+  function copyText(txt){
+    var fallback=function(){
+      var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+      var ok=false;try{ok=document.execCommand("copy");}catch(e){}
+      document.body.removeChild(ta);
+      toast(ok?"Copied":"Select the text and copy it manually");
+    };
+    try{navigator.clipboard.writeText(txt).then(function(){toast("Copied");},fallback);}catch(e){fallback();}
+  }
+
+  function setSource(name){
+    S.src=name;
+    ["sample","paste","file"].forEach(function(k){
+      $("src-"+k).setAttribute("aria-selected",String(k===name));
+      $("pane-"+k).hidden=k!==name;
+    });
+  }
+  function load(reviews,name){
+    S.reviews=reviews;S.srcName=name;S.sel=null;S.effort={};S.comp=null;
+    setSegments();status();render();
+  }
+
+  document.addEventListener("click",function(e){
+    var t=e.target.closest("[data-src],[data-pick],[data-tab],[data-vote],[data-copy],[data-term],[data-comp]");
+    if(!t)return;
+    if(t.dataset.src){
+      setSource(t.dataset.src);
+      if(t.dataset.src==="sample")load(SAMPLE_REVIEWS,"Zesto sample");
+    } else if(t.dataset.pick){S.sel=t.dataset.pick;render();}
+    else if(t.dataset.tab){S.tab=t.dataset.tab;render();}
+    else if(t.dataset.vote){
+      var cur=VOTES[S.sel];
+      if(cur===t.dataset.vote)delete VOTES[S.sel];else VOTES[S.sel]=t.dataset.vote;
+      saveVotes();render();
+    } else if(t.dataset.copy==="prd")copyText(S.lastPRD||"");
+    else if(t.dataset.copy==="backlog")copyText(backlogMd());
+    else if(t.dataset.term){
+      var c=$("custom");
+      c.value=(c.value?c.value.replace(/\s+$/,"")+"\n":"")+t.dataset.term.charAt(0).toUpperCase()+t.dataset.term.slice(1)+": "+t.dataset.term;
+      render();
+    } else if(t.dataset.comp==="sample"){S.compText=SAMPLE_COMP;$("compBox").value=SAMPLE_COMP;runComp();}
+    else if(t.dataset.comp==="run")runComp();
+  });
+  document.addEventListener("change",function(e){
+    var t=e.target;
+    if(t.dataset&&t.dataset.eff){S.effort[t.dataset.eff]=+t.value;render();return;}
+    if(["role","goal","fw","trendOn","fRating","fDays","fSeg","custom"].indexOf(t.id)>=0){
+      $("customW").hidden=$("fw").value!=="custom";
+      render();
+    }
+  });
+  ["wR","wI","wT","wE"].forEach(function(id){
+    $(id).addEventListener("input",function(){$("v"+id.slice(1)).textContent=$(id).value;render();});
+  });
+  document.addEventListener("input",function(e){if(e.target.id==="compBox")S.compText=e.target.value;});
+  $("fSev").addEventListener("input",function(){$("vSev").textContent=(+$("fSev").value/100).toFixed(2);render();});
+  $("btnCustom").addEventListener("click",render);
+  $("btnPaste").addEventListener("click",function(){
+    var rv=parseInput($("pasteBox").value);
+    if(rv.length<5){toast("Paste at least 5 reviews");return;}
+    load(rv,"pasted text");
+  });
+  $("fileIn").addEventListener("change",function(){
+    var f=$("fileIn").files[0];if(!f)return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      var rv=parseInput(String(fr.result));
+      if(rv.length<5){toast("Could not find a review text column");return;}
+      load(rv,f.name);
+    };
+    fr.readAsText(f);
+  });
+  if(window.matchMedia("(max-width:900px)").matches){
+    document.querySelectorAll("details[data-collapse]").forEach(function(d){d.removeAttribute("open");});
+  }
+  setSegments();status();render();
+})();
+</script>
+
+</body>
+</html>
